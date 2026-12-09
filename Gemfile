@@ -1,11 +1,9 @@
 source "https://rubygems.org"
-ruby ">= 4.0.2"
+ruby ">= 3.3"
 
-gem "csv"
-gem "htmlbeautifier"
-gem "markaby"
-gem "sqlite3"
+gemspec
 
-group :test do
+group :development, :test do
+  gem "rake"
   gem "rspec"
 end

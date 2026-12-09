@@ -1,11 +1,11 @@
 require "spec_helper"
 require "csv"
 require "fileutils"
+require "open3"
 require "tmpdir"
 require_relative "support/safari_db_factory"
 
 RSpec.describe "Tabby" do
-  let(:script)     { File.expand_path("../tabby.rb", __dir__) }
   let(:db_dir)     { Dir.mktmpdir("tabby-db") }
   let(:db_path)    { File.join(db_dir, "SafariTabs.db") }
   let(:output_dir) { Dir.mktmpdir("tabby-out") }
@@ -16,8 +16,16 @@ RSpec.describe "Tabby" do
   end
 
   def run_tabby(*args, env: {})
-    ok = system(env, "ruby", script, *args, out: File::NULL, err: File::NULL)
-    raise "tabby.rb exited non-zero" unless ok
+    status = with_env(env) { Tabby::CLI.run(args) }
+    raise "tabby exited with status #{status}" unless status.zero?
+  end
+
+  def with_env(overrides)
+    previous = overrides.to_h { |key, _| [key, ENV[key]] }
+    overrides.each { |key, value| ENV[key] = value }
+    yield
+  ensure
+    previous.each { |key, value| ENV[key] = value }
   end
 
   describe "can export tab groups" do
@@ -168,6 +176,24 @@ RSpec.describe "Tabby" do
   end
 
   describe "has command-line flags" do
+    describe "no flags" do
+      it "reads Safari's database and writes to ~/Desktop/tabgroups" do
+        fake_home = Dir.mktmpdir("tabby-home")
+        safari_dir = File.join(fake_home,
+          "Library", "Containers", "com.apple.Safari",
+          "Data", "Library", "Safari")
+        FileUtils.mkdir_p(safari_dir)
+        SafariDbFactory.build(File.join(safari_dir, "SafariTabs.db"))
+
+        run_tabby(env: { "HOME" => fake_home })
+
+        rows = CSV.read(File.join(fake_home, "Desktop", "tabgroups", "personal", "bookmarks.csv"))
+        expect(rows[1..].map { |row| row[1] }).to include("Anthropic")
+      ensure
+        FileUtils.remove_entry(fake_home) if fake_home && File.exist?(fake_home)
+      end
+    end
+
     describe "--db" do
       it "reads tab groups from the given database path" do
         SafariDbFactory.build(db_path)
@@ -210,6 +236,93 @@ RSpec.describe "Tabby" do
       ensure
         FileUtils.remove_entry(fake_home) if fake_home && File.exist?(fake_home)
       end
+    end
+
+    describe "--version" do
+      it "prints the version and exits cleanly" do
+        status = nil
+        expect { status = Tabby::CLI.run([ "--version" ]) }.to output("#{Tabby::VERSION}\n").to_stdout
+        expect(status).to eq(0)
+      end
+    end
+
+    describe "help" do
+      [ "help", "--help", "-h" ].each do |arg|
+        it "prints every option for `tabby #{arg}` and exits cleanly" do
+          status = nil
+          expect { status = Tabby::CLI.run([ arg ]) }.to output(Tabby::CLI::HELP).to_stdout
+          expect(status).to eq(0)
+        end
+      end
+
+      it "lists every flag the CLI accepts" do
+        %w[--db --out -stp --version help].each do |flag|
+          expect(Tabby::CLI::HELP).to include(flag)
+        end
+      end
+    end
+
+    describe "an unknown command" do
+      it "prints help and exits with status 1" do
+        status = nil
+        expect { status = Tabby::CLI.run([ "foo" ]) }.to output(/unknown command: foo.*Usage: tabby/m).to_stderr
+        expect(status).to eq(1)
+      end
+    end
+
+    describe "an unknown option" do
+      it "prints usage and exits with status 1" do
+        status = nil
+        expect { status = Tabby::CLI.run([ "--bogus" ]) }.to output(/invalid option: --bogus.*Usage: tabby/m).to_stderr
+        expect(status).to eq(1)
+      end
+    end
+
+    describe "a flag missing its value" do
+      it "prints usage and exits with status 1" do
+        status = nil
+        expect { status = Tabby::CLI.run([ "--db" ]) }.to output(/missing argument: --db.*Usage: tabby/m).to_stderr
+        expect(status).to eq(1)
+      end
+    end
+  end
+
+  describe "explains errors" do
+    it "reports a missing database and exits with status 1" do
+      missing = File.join(db_dir, "missing.db")
+      status = nil
+      expect { status = Tabby::CLI.run([ "--db", missing, "--out", output_dir ]) }
+        .to output(/no Safari tabs database at #{Regexp.escape(missing)}/).to_stderr
+      expect(status).to eq(1)
+    end
+
+    it "points to Full Disk Access when macOS blocks the database" do
+      SafariDbFactory.build(db_path)
+      allow(FileUtils).to receive(:cp).and_raise(Errno::EPERM)
+      status = nil
+      expect { status = Tabby::CLI.run([ "--db", db_path, "--out", output_dir ]) }
+        .to output(/Full Disk Access/).to_stderr
+      expect(status).to eq(1)
+    end
+  end
+
+  # The other specs call Tabby::CLI directly, so this is the one that runs the
+  # command users get
+  describe "has a tabby executable" do
+    let(:exe) { File.expand_path("../exe/tabby", __dir__) }
+    let(:lib) { File.expand_path("../lib", __dir__) }
+
+    it "is executable" do
+      expect(File).to be_executable(exe)
+    end
+
+    it "passes the CLI's output and exit status through" do
+      out, status = Open3.capture2e("ruby", "-I", lib, exe, "--version")
+      expect(out).to eq("#{Tabby::VERSION}\n")
+      expect(status.exitstatus).to eq(0)
+
+      _, status = Open3.capture2e("ruby", "-I", lib, exe, "--bogus")
+      expect(status.exitstatus).to eq(1)
     end
   end
 end

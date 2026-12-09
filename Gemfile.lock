@@ -1,3 +1,12 @@
+PATH
+  remote: .
+  specs:
+    tabby-cli (1.0.0)
+      csv
+      htmlbeautifier
+      markaby
+      sqlite3
+
 GEM
   remote: https://rubygems.org/
   specs:
@@ -8,6 +17,7 @@ GEM
     markaby (0.9.4)
       builder
     mini_portile2 (2.8.9)
+    rake (13.4.2)
     rspec (3.13.2)
       rspec-core (~> 3.13.0)
       rspec-expectations (~> 3.13.0)
@@ -47,11 +57,9 @@ PLATFORMS
   x86_64-linux-musl
 
 DEPENDENCIES
-  csv
-  htmlbeautifier
-  markaby
+  rake
   rspec
-  sqlite3
+  tabby-cli!
 
 RUBY VERSION
   ruby 4.0.10

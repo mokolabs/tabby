@@ -1,1 +1,3 @@
 .vscode
+pkg/
+GEM_*

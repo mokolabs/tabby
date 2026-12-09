@@ -1,0 +1,3 @@
+#!/usr/bin/env ruby
+require "tabby"
+exit Tabby::CLI.run(ARGV)

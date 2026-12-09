@@ -18,7 +18,7 @@ Tabby can:
 ## Installation
 
 ### 1. Install ruby
-Unfortunately, macOS includes an outdated version of Ruby, so you will need to install a modern version of Ruby (4.0.2 or higher) to use Tabby.
+Unfortunately, macOS includes an outdated version of Ruby, so you will need to install a modern version of Ruby (3.3 or higher) to use Tabby.
 
 If you need to install ruby, follow this guide:
 https://gorails.com/setup/macos/15-sequoia
@@ -30,28 +30,31 @@ https://gorails.com/setup/macos/15-sequoia
 4. Add Terminal app if not listed.
 5. Enable Full Disk Access for Terminal app.
 
-### 3. Install script
-1. `git clone git@github.com:mokolabs/tabby.git ~/Desktop/tabby`
-2. Open your terminal app.
-3. Run `cd ~/Desktop/tabby` to open the tabby directory.
-4. Run `bundle install` to install dependencies.
-5. Run `ruby tabby.rb` to export your tab groups to the desktop.
+### 3. Install tabby
+1. Open your terminal app.
+2. Run `gem install tabby-cli` to install tabby.
+3. Run `tabby` to export your tab groups to the desktop.
+
+Upgrading from an older version? Tabby used to be a script you ran with `ruby tabby.rb`. Now it's a gem, so just run `tabby` from any directory.
 
 ### 4. Optional steps
 - Need to customize the export location? Add this flag: `--out file/path`
   ```
-  ruby tabby.rb --out ~/Library/Backup
+  tabby --out ~/Library/Backup
   ```
 - Need to export a different `SafariTabs.db` file? Add this flag: `--db path/to/SafariTabs.db`
   ```
-  ruby tabby.rb --db ~/Backups/SafariTabs.db
+  tabby --db ~/Backups/SafariTabs.db
   ```
 - Need to export tabs from the Safari Technology Preview app? Add this flag: `-stp`
   ```
-  ruby tabby.rb -stp
+  tabby -stp
   ```
-- Need to move tabby to a different location? The script should work in any location within your home directory.
-- Need to backup your tab groups on a daily basis? Just write a cron task that runs the tabby command!
+- Need a reminder of the options? Run `tabby help`.
+- Need to backup your tab groups on a daily basis? Write a cron task that runs tabby. Use the full path from `which tabby`, since cron doesn't load your shell's Ruby setup, and give `/usr/sbin/cron` Full Disk Access too.
+  ```
+  0 9 * * * /Users/you/.rbenv/shims/tabby --out ~/Library/Backup
+  ```
 
 ## Feedback
 Have a suggestion? Your feedback is welcome! Feel free to open an issue or PR.
