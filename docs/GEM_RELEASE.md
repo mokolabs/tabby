@@ -56,6 +56,7 @@ gem install tabby-cli && tabby help
 2. Run `bundle install` so `Gemfile.lock` picks up the new version.
 3. Run the specs on every supported Ruby (step 2 above).
 4. Commit, merge into `main`, and run `bundle exec rake release`.
+5. If a project installs tabby-cli through its Gemfile, run `bundle update tabby-cli` there and commit its `Gemfile.lock`. Its lockfile pins the old version until you do, so `bundle install` keeps installing it.
 
 ## Ruby support
 
