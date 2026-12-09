@@ -21,7 +21,7 @@ Tabby can:
 Unfortunately, macOS includes an outdated version of Ruby, so you will need to install a modern version of Ruby (3.3 or higher) to use Tabby.
 
 If you need to install ruby, follow this guide:
-https://gorails.com/setup/macos/15-sequoia
+https://gorails.com/setup/macos/27-golden-gate
 
 ### 2. Enable full disk permissions for Terminal app
 1. Open System Settings.
