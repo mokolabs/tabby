@@ -1,5 +1,7 @@
 Tabby
 ======
+[![Gem Version](https://img.shields.io/gem/v/tabby-cli)](https://rubygems.org/gems/tabby-cli)
+
 Backup your Safari tab groups with Tabby.
 
 Safari tab groups are an awesome way to manage your bookmarks. But, unfortunately at the moment, Safari does not provide a way to backup bookmarks stored within tab groups.
