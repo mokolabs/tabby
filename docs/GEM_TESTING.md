@@ -53,3 +53,5 @@ Uninstall when you're done:
 ```bash
 gem uninstall tabby-cli
 ```
+
+Don't skip this. RubyGems keeps a copy of the local build in its cache, and a later `gem install tabby-cli` for the same version number installs that cached copy instead of downloading the published gem. Uninstalling removes the cached copy too.
